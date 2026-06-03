@@ -2,28 +2,16 @@
   "name": "bluetooth-scanner",
   "version": "0.1.0",
   "private": true,
-  "capacitor": {
-    "appId": "com.bluetoothscanner.app",
-    "appName": "Bluetooth Scanner",
-    "webDir": "out"
-  },
   "scripts": {
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint",
-    "cap:sync": "cap sync",
-    "cap:open:ios": "cap open ios",
-    "cap:open:android": "cap open android",
-    "cap:build:ios": "npm run build && npx cap sync && npx cap open ios",
-    "cap:build:android": "npm run build && npx cap sync && npx cap open android"
+    "lint": "eslint"
   },
   "dependencies": {
-    "@capacitor-community/bluetooth-le": "^8.2.0",
-    "@capacitor/android": "^8.4.0",
-    "@capacitor/cli": "^8.4.0",
-    "@capacitor/core": "^8.4.0",
-    "@capacitor/ios": "^8.4.0",
+    "@ios-web-bluetooth/core": "^2.0.0-beta.2",
+    "@ios-web-bluetooth/detect": "^0.1.1",
+    "@ios-web-bluetooth/react": "^2.0.0-beta.2",
     "@types/web-bluetooth": "^0.0.21",
     "next": "16.2.7",
     "react": "19.2.4",

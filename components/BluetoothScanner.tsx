@@ -2,7 +2,6 @@
 
 import { useBluetooth } from "@/hooks/useBluetooth";
 import DeviceCard from "./DeviceCard";
-import { Capacitor } from '@capacitor/core';
 
 export default function BluetoothScanner() {
   const {
@@ -13,7 +12,6 @@ export default function BluetoothScanner() {
   const isScanning      = scanState === "scanning";
   const showUnsupported = supported === false;
   const showSupported   = supported === true;
-  const isNative        = Capacitor.isNativePlatform();
 
   const connectedCount  = devices.filter(d => d.connected).length;
   const pairedDevices   = devices.filter(d => d.source === "paired");
@@ -67,24 +65,22 @@ export default function BluetoothScanner() {
               {isScanning
                 ? "Select a device from the browser picker"
                 : showUnsupported
-                ? isNative
-                ? "Native Bluetooth enabled - scan to find devices"
-                : "Use Chrome or Edge for Web Bluetooth support"
+                ? "Use Chrome or Edge for Web Bluetooth support"
                 : "Scan to add new devices or see previously paired ones below"}
             </p>
           </div>
           <button
             onClick={requestDevice}
-            disabled={isScanning || (showUnsupported && !isNative) || supported === null}
+            disabled={isScanning || showUnsupported || supported === null}
             style={{
-              background: isScanning || supported === null || (showUnsupported && !isNative) ? "#999" : "#111",
+              background: isScanning || supported === null || showUnsupported ? "#999" : "#111",
               color: "#f5f4f0",
               border: "none",
               padding: "11px 22px",
               fontSize: 13,
               fontWeight: 600,
               fontFamily: "IBM Plex Sans, sans-serif",
-              cursor: isScanning || (showUnsupported && !isNative) || supported === null ? "not-allowed" : "pointer",
+              cursor: isScanning || showUnsupported || supported === null ? "not-allowed" : "pointer",
               borderRadius: 4,
               display: "flex",
               alignItems: "center",
@@ -170,7 +166,7 @@ export default function BluetoothScanner() {
         )}
 
         {/* Not supported detail */}
-        {showUnsupported && !isNative && (
+        {showUnsupported && (
           <div style={{ border: "1.5px solid #111", borderRadius: 4, overflow: "hidden", marginTop: 8 }}>
             <div style={{ background: "#111", color: "#f5f4f0", padding: "10px 16px" }}>
               <span className="mono" style={{ fontSize: 12 }}>Browser Compatibility</span>
@@ -196,28 +192,10 @@ export default function BluetoothScanner() {
             <div style={{ padding: "16px", borderTop: "1px solid #e8e8e4", background: "#faf9f5" }}>
               <p style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: "#111" }}>iOS Support Solution</p>
               <p style={{ fontSize: 12, lineHeight: 1.6, color: "#555", marginBottom: 8 }}>
-                iOS Safari does not support Web Bluetooth API. To use this app on iOS, wrap it with <strong>Capacitor</strong> to create a native app with Bluetooth access.
+                iOS Safari now supports Web Bluetooth via the <strong>@ios-web-bluetooth</strong> polyfill. This app uses a polyfill to enable Bluetooth on iOS Safari without requiring a native app.
               </p>
               <p className="mono" style={{ fontSize: 11, color: "#777" }}>
-                See IOS_SUPPORT.md for setup instructions
-              </p>
-            </div>
-          </div>
-        )}
-
-        {/* Native app info */}
-        {isNative && (
-          <div style={{ border: "1.5px solid #2a9d2a", borderRadius: 4, overflow: "hidden", marginTop: 8 }}>
-            <div style={{ background: "#2a9d2a", color: "#fff", padding: "10px 16px" }}>
-              <span className="mono" style={{ fontSize: 12 }}>Native App Mode</span>
-            </div>
-            <div style={{ padding: "16px", background: "#f0f9f0" }}>
-              <p style={{ fontSize: 13, fontWeight: 600, marginBottom: 8, color: "#111" }}>Capacitor Native Bluetooth</p>
-              <p style={{ fontSize: 12, lineHeight: 1.6, color: "#555", marginBottom: 8 }}>
-                Running in native mode with full Bluetooth Low Energy support via Capacitor. This app can now scan and connect to Bluetooth devices on iOS and Android.
-              </p>
-              <p className="mono" style={{ fontSize: 11, color: "#777" }}>
-                Platform: {Capacitor.getPlatform()}
+                Powered by @ios-web-bluetooth
               </p>
             </div>
           </div>

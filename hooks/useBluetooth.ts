@@ -1,14 +1,9 @@
 "use client";
 import { useState, useCallback, useEffect, useRef } from "react";
 import type { BluetoothDeviceInfo, ScanState } from "@/types/bluetooth";
-import { Capacitor } from '@capacitor/core';
-import { BluetoothLe } from '@capacitor-community/bluetooth-le';
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 const bt = () => (navigator as any).bluetooth;
-
-// Check if running in Capacitor native environment
-const isCapacitorNative = () => Capacitor.isNativePlatform();
 
 function formatDeviceId(id: string): string {
   try {
@@ -44,9 +39,8 @@ export function useBluetooth() {
 
   // ── 1. Check support on client only (avoids hydration mismatch) ──
   useEffect(() => {
-    const webBtSupported = typeof navigator !== "undefined" && "bluetooth" in navigator;
-    const capacitorSupported = isCapacitorNative();
-    setSupported(webBtSupported || capacitorSupported);
+    const ok = typeof navigator !== "undefined" && "bluetooth" in navigator;
+    setSupported(ok);
   }, []);
 
   // ── Helper: attach disconnect listener once per device ──
@@ -60,9 +54,9 @@ export function useBluetooth() {
     });
   }, []);
 
-  // ── 2. Load previously-permitted devices via getDevices() (Web Bluetooth only) ──
+  // ── 2. Load previously-permitted devices via getDevices() ──
   useEffect(() => {
-    if (!supported || isCapacitorNative()) return;
+    if (!supported) return;
 
     async function loadPaired() {
       setLoadingPaired(true);
@@ -118,72 +112,29 @@ export function useBluetooth() {
     if (!supported) return;
     setScanState("scanning");
     setErrorMsg("");
-
     try {
-      if (isCapacitorNative()) {
-        // Capacitor Bluetooth LE scanning
-        await BluetoothLe.initialize();
+      const device: BluetoothDevice = await bt().requestDevice({
+        acceptAllDevices: true,
+        optionalServices: [
+          "battery_service",
+          "device_information",
+          "generic_access",
+          "generic_attribute",
+          "heart_rate",
+          "human_interface_device",
+        ],
+      });
 
-        // Start scanning with requestLEScan
-        await BluetoothLe.requestLEScan({
-          services: [],
-          allowDuplicates: false,
-        });
+      setScanState("done");
+      attachListener(device);
 
-        // Listen for scan results using addListener
-        const listener = await BluetoothLe.addListener('onScanResult', (result: any) => {
-          const deviceInfo: BluetoothDeviceInfo = {
-            id: result.device.deviceId,
-            shortId: result.device.deviceId.slice(0, 17),
-            name: result.device.name || null,
-            connected: false,
-            services: [],
-            device: null as any, // Capacitor uses different device object
-            connectState: "idle",
-            source: "scanned",
-            inRange: true,
-          };
-
-          setDevices(prev => {
-            if (prev.find(d => d.id === deviceInfo.id)) {
-              return prev.map(d => d.id === deviceInfo.id ? { ...d, source: "scanned", inRange: true } : d);
-            }
-            return [deviceInfo, ...prev];
-          });
-        });
-
-        // Stop scanning after 10 seconds
-        setTimeout(async () => {
-          await BluetoothLe.stopLEScan();
-          await listener.remove();
-          setScanState("done");
-        }, 10000);
-
-      } else {
-        // Web Bluetooth scanning
-        const device: BluetoothDevice = await bt().requestDevice({
-          acceptAllDevices: true,
-          optionalServices: [
-            "battery_service",
-            "device_information",
-            "generic_access",
-            "generic_attribute",
-            "heart_rate",
-            "human_interface_device",
-          ],
-        });
-
-        setScanState("done");
-        attachListener(device);
-
-        setDevices(prev => {
-          if (prev.find(d => d.id === device.id)) {
-            // Already listed (was in paired list) — just update source
-            return prev.map(d => d.id === device.id ? { ...d, source: "scanned", inRange: true } : d);
-          }
-          return [makeInfo(device, "scanned"), ...prev];
-        });
-      }
+      setDevices(prev => {
+        if (prev.find(d => d.id === device.id)) {
+          // Already listed (was in paired list) — just update source
+          return prev.map(d => d.id === device.id ? { ...d, source: "scanned", inRange: true } : d);
+        }
+        return [makeInfo(device, "scanned"), ...prev];
+      });
     } catch (err: unknown) {
       if (err instanceof Error && err.name === "NotFoundError") {
         setScanState(devices.length > 0 ? "done" : "idle");
